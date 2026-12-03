@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor de Legendas .SBV para .SRT e .TXT</title>
+    <!-- Carregamento do Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuração de fontes e cores customizadas no Tailwind -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Estilização personalizada da barra de rolagem para melhor acabamento */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.7);
+        }
+        .drag-active {
+            border-color: #4f46e5 !important;
+            background-color: rgba(79, 70, 229, 0.06) !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 antialiased">
+
+    <!-- Cabeçalho Principal -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-500/30">
+                    <!-- Ícone SVG de Legenda / Conversão -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                        Conversor <span class="text-indigo-600 dark:text-indigo-400">.SBV</span>
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+                        Transforme legendas do YouTube em .SRT e .TXT com timestamp
+                    </p>
+                </div>
+            </div>
+
+            <!-- Controles do Cabeçalho: Estatísticas & Tema -->
+            <div class="flex items-center gap-3">
+                <!-- Badges de Estatísticas -->
+                <div id="statsContainer" class="hidden md:flex items-center gap-2 bg-slate-100 dark:bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium">
+                    <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                        <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                        </svg>
+                        <strong id="blockCount" class="text-slate-900 dark:text-white">0</strong> blocos
+                    </span>
+                    <span class="text-slate-300 dark:text-slate-600">|</span>
+                    <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                        <svg class="w-3.5 h-3.5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Duração: <strong id="totalDuration" class="text-slate-900 dark:text-white">00:00:00</strong>
+                    </span>
+                </div>
+
+                <!-- Botão Alternar Tema Claro/Escuro -->
+                <button id="themeToggle" type="button" aria-label="Alternar tema" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors">
+                    <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Barra de Estatísticas Mobile -->
+        <div id="mobileStatsContainer" class="flex md:hidden items-center justify-between bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800 mb-4 text-xs shadow-sm">
+            <span class="text-slate-600 dark:text-slate-300">
+                Blocos detectados: <strong id="mobileBlockCount" class="text-indigo-600 dark:text-indigo-400">0</strong>
+            </span>
+            <span class="text-slate-600 dark:text-slate-300">
+                Duração: <strong id="mobileTotalDuration" class="text-emerald-600 dark:text-emerald-400">00:00:00</strong>
+            </span>
+        </div>
+
+        <!-- Banner de Notificação / Erro (Oculto por padrão) -->
+        <div id="statusAlert" class="hidden mb-5 rounded-xl p-4 border flex items-start gap-3 transition-all" role="alert">
+            <svg id="alertIcon" class="w-5 h-5 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"></svg>
+            <div class="flex-1 text-sm">
+                <p id="alertTitle" class="font-semibold"></p>
+                <p id="alertMessage" class="mt-0.5 opacity-90"></p>
+            </div>
+            <button type="button" onclick="hideAlert()" class="text-current opacity-60 hover:opacity-100 p-1">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Grade Principal: Entrada (Esquerda) e Saída (Direita) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            
+            <!-- COLUNA ESQUERDA: Entrada .SBV (5 colunas no desktop) -->
+            <section class="lg:col-span-5 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <!-- Cabeçalho do Painel de Entrada -->
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 dark:bg-slate-900/60">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-300">
+                            ENTRADA
+                        </span>
+                        <h2 class="font-semibold text-slate-800 dark:text-slate-100 text-sm sm:text-base">Arquivo ou Texto .SBV</h2>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button id="loadExampleBtn" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                            Exemplo
+                        </button>
+                        <button id="clearInputBtn" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-rose-950/40 transition-colors">
+                            Limpar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Área de Upload Drag & Drop -->
+                <div class="p-4 pb-2">
+                    <div id="dropZone" class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-all group">
+                        <input type="file" id="fileInput" accept=".sbv,.txt" class="hidden">
+                        <div class="flex flex-col items-center justify-center gap-1.5">
+                            <div class="w-9 h-9 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                                </svg>
+                            </div>
+                            <p class="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">
+                                Arraste seu arquivo <span class="text-indigo-600 dark:text-indigo-400 font-semibold">.sbv</span> aqui ou <span class="underline text-indigo-600 dark:text-indigo-400">clique para selecionar</span>
+                            </p>
+                            <p id="loadedFileName" class="text-xs text-slate-400 dark:text-slate-500">
+                                Nenhum arquivo selecionado
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Área de Texto Editável -->
+                <div class="p-4 pt-2 flex-1 flex flex-col">
+                    <label for="sbvInput" class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5 flex justify-between">
+                        <span>Ou cole/edite o conteúdo .sbv abaixo:</span>
+                        <span id="charCount" class="font-mono">0 caracteres</span>
+                    </label>
+                    <textarea id="sbvInput" rows="14" spellcheck="false"
+                        placeholder="0:00:01.000,0:00:04.500&#10;Olá! Bem-vindo ao nosso vídeo.&#10;&#10;0:00:05.000,0:00:08.250&#10;Hoje vamos aprender como converter legendas&#10;de forma rápida e gratuita."
+                        class="w-full flex-1 min-h-[300px] p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none font-mono text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200 resize-y transition-all"></textarea>
+                </div>
+            </section>
+
+            <!-- COLUNA DIREITA: Saída .SRT e .TXT (7 colunas no desktop) -->
+            <section class="lg:col-span-7 flex flex-col bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                
+                <!-- Barra Superior de Abas e Ações -->
+                <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-900/60">
+                    <!-- Seletor de Abas (.SRT vs .TXT) -->
+                    <div class="flex p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl" role="tablist">
+                        <button id="tabSrt" type="button" role="tab" aria-selected="true"
+                            class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm">
+                            Formato .SRT
+                        </button>
+                        <button id="tabTxt" type="button" role="tab" aria-selected="false"
+                            class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                            Formato .TXT (Timestamp)
+                        </button>
+                    </div>
+
+                    <!-- Botões de Ação (Copiar e Baixar) -->
+                    <div class="flex items-center gap-2">
+                        <button id="copyBtn" type="button"
+                            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-all flex items-center gap-1.5 active:scale-95">
+                            <svg id="copyIcon" class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            <span id="copyBtnText">Copiar</span>
+                        </button>
+
+                        <button id="downloadBtn" type="button"
+                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/25 transition-all flex items-center gap-1.5 active:scale-95">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span id="downloadBtnText">Baixar .SRT</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Painel de Configurações Exclusivas para o formato .TXT (Visível apenas na aba .TXT) -->
+                <div id="txtOptionsPanel" class="hidden px-4 py-3 bg-indigo-50/50 dark:bg-indigo-950/20 border-b border-slate-200 dark:border-slate-800 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex-1">
+                            <label for="txtFormatStyle" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                                Estilo do Timestamp no .TXT:
+                            </label>
+                            <select id="txtFormatStyle" class="w-full px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none">
+                                <option value="interval">[00:00:01 - 00:00:04] Texto da legenda (Intervalo limpo)</option>
+                                <option value="start">[00:00:01] Texto da legenda (Apenas tempo inicial)</option>
+                                <option value="full">00:00:01,000 --> 00:00:04,500 | Texto da legenda (Completo com ms)</option>
+                            </select>
+                        </div>
+
+                        <div class="flex items-center pt-1 sm:pt-5">
+                            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                                <input type="checkbox" id="mergeLinesCheckbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700 dark:bg-slate-800">
+                                <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                                    Juntar múltiplas linhas em uma só
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Área de Visualização do Resultado -->
+                <div class="p-4 flex-1 flex flex-col">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span id="outputDescription" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            Pré-visualização em tempo real (SubRip .SRT):
+                        </span>
+                        <span id="outputFileNamePreview" class="text-xs font-mono text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded">
+                            legenda_convertida.srt
+                        </span>
+                    </div>
+
+                    <div class="relative flex-1 flex flex-col">
+                        <textarea id="outputArea" readonly rows="16"
+                            placeholder="O resultado convertido aparecerá automaticamente aqui..."
+                            class="w-full flex-1 min-h-[340px] p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200 outline-none resize-y"></textarea>
+                    </div>
+                </div>
+
+                <!-- Barra Rápida de Exportação Dupla no Rodapé do Card -->
+                <div class="px-4 py-3 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="text-slate-500 dark:text-slate-400">Exportação rápida:</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="downloadFormat('srt')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-medium text-slate-700 dark:text-slate-200 transition-colors">
+                            ⬇ Baixar .SRT
+                        </button>
+                        <button type="button" onclick="downloadFormat('txt')" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 font-medium text-slate-700 dark:text-slate-200 transition-colors">
+                            ⬇ Baixar .TXT
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Seção Informativa / Ajuda Rápida -->
+        <section class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xs font-bold">1</span>
+                    O que é .SBV?
+                </h3>
+                <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    É o formato nativo de legendas do YouTube Studio. Ele não possui numeração sequencial e usa ponto (<code>.</code>) para separar milissegundos.
+                </p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-md bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xs font-bold">2</span>
+                    Conversão para .SRT
+                </h3>
+                <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Adiciona automaticamente os índices numéricos, padroniza horas com dois dígitos (<code>00:</code>) e substitui o ponto por vírgula nos milissegundos.
+                </p>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+                <h3 class="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xs font-bold">3</span>
+                    100% Privado no Navegador
+                </h3>
+                <p class="mt-1.5 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Todo o processamento é feito localmente no seu dispositivo. Seus arquivos de legenda nunca são enviados para servidores externos.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-5 mt-8 text-center text-xs text-slate-500 dark:text-slate-400">
+        Conversor de Legendas .SBV para .SRT e .TXT &bull; Processamento local instantâneo
+    </footer>
+
+    <!-- Lógica da Aplicação -->
+    <script>
+        // ==========================================
+        // ESTADO DA APLICAÇÃO
+        // ==========================================
+        const state = {
+            activeTab: 'srt', // 'srt' ou 'txt'
+            baseFileName: 'legenda_convertida',
+            parsedBlocks: [],
+            srtOutput: '',
+            txtOutput: ''
+        };
+
+        // Exemplo realista de legenda .SBV para demonstração
+        const SAMPLE_SBV = `0:00:00.500,0:00:03.800
+Olá pessoal, sejam muito bem-vindos ao canal!
+
+0:00:04.100,0:00:08.450
+No vídeo de hoje, vamos mostrar como converter arquivos .SBV
+baixados diretamente do YouTube Studio.
+
+0:00:08.900,0:00:13.200
+Com essa ferramenta, você gera arquivos .SRT compatíveis
+com qualquer editor de vídeo, como Premiere e CapCut.
+
+0:00:13.600,0:00:18.000
+Além disso, você pode exportar em formato .TXT com timestamp
+para criar roteiros, artigos ou descrições com capítulos!`;
+
+        // ==========================================
+        // REFERÊNCIAS DO DOM
+        // ==========================================
+        const sbvInput = document.getElementById('sbvInput');
+        const outputArea = document.getElementById('outputArea');
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const loadedFileName = document.getElementById('loadedFileName');
+        const charCount = document.getElementById('charCount');
+        
+        const tabSrt = document.getElementById('tabSrt');
+        const tabTxt = document.getElementById('tabTxt');
+        const txtOptionsPanel = document.getElementById('txtOptionsPanel');
+        const txtFormatStyle = document.getElementById('txtFormatStyle');
+        const mergeLinesCheckbox = document.getElementById('mergeLinesCheckbox');
+        
+        const copyBtn = document.getElementById('copyBtn');
+        const copyBtnText = document.getElementById('copyBtnText');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const downloadBtnText = document.getElementById('downloadBtnText');
+        const outputDescription = document.getElementById('outputDescription');
+        const outputFileNamePreview = document.getElementById('outputFileNamePreview');
+
+        const blockCountEl = document.getElementById('blockCount');
+        const totalDurationEl = document.getElementById('totalDuration');
+        const mobileBlockCountEl = document.getElementById('mobileBlockCount');
+        const mobileTotalDurationEl = document.getElementById('mobileTotalDuration');
+
+        const statusAlert = document.getElementById('statusAlert');
+        const alertTitle = document.getElementById('alertTitle');
+        const alertMessage = document.getElementById('alertMessage');
+        const alertIcon = document.getElementById('alertIcon');
+
+        // ==========================================
+        // FUNÇÕES DE PARSE E FORMATAÇÃO DE TEMPO
+        // ==========================================
+
+        /**
+         * Analisa uma string de timestamp SBV (ex: "0:00:01.500" ou "01:02:03.45" ou "02:15.000")
+         * e retorna um objeto padronizado com horas, minutos, segundos, milissegundos e total em ms.
+         */
+        function parseTimestamp(rawTime) {
+            const clean = rawTime.trim();
+            // Suporta H:MM:SS.mmm, HH:MM:SS.mmm, MM:SS.mmm e vírgula ou ponto nos milissegundos
+            const regex = /^(?:(\d+):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$/;
+            const match = clean.match(regex);
+
+            if (!match) return null;
+
+            const hours = parseInt(match[1] || '0', 10);
+            const minutes = parseInt(match[2], 10);
+            const seconds = parseInt(match[3], 10);
+            // Normaliza milissegundos para 3 dígitos (ex: .5 -> 500, .05 -> 050)
+            const msRaw = (match[4] || '0').padEnd(3, '0').slice(0, 3);
+            const milliseconds = parseInt(msRaw, 10);
+
+            if (minutes > 59 || seconds > 59) return null;
+
+            const totalMs = (hours * 3600000) + (minutes * 60000) + (seconds * 1000) + milliseconds;
+
+            return {
+                hours,
+                minutes,
+                seconds,
+                milliseconds,
+                totalMs,
+                hh: String(hours).padStart(2, '0'),
+                mm: String(minutes).padStart(2, '0'),
+                ss: String(seconds).padStart(2, '0'),
+                ms: String(milliseconds).padStart(3, '0')
+            };
+        }
+
+        /**
+         * Converte milissegundos totais para string HH:MM:SS para exibir duração total.
+         */
+        function formatDuration(totalMs) {
+            if (!totalMs || totalMs <= 0) return '00:00:00';
+            const totalSeconds = Math.floor(totalMs / 1000);
+            const h = Math.floor(totalSeconds / 3600);
+            const m = Math.floor((totalSeconds % 3600) / 60);
+            const s = totalSeconds % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        /**
+         * Faz o parse completo do conteúdo .SBV em uma lista de objetos de legenda.
+         */
+        function parseSBV(content) {
+            // Normaliza quebras de linha (CRLF -> LF) e remove BOM se existir
+            const normalized = content.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+            
+            if (!normalized) {
+                return { blocks: [], error: null };
+            }
+
+            // Divide por uma ou mais linhas em branco
+            const rawBlocks = normalized.split(/\n\s*\n/);
+            const parsedBlocks = [];
+            let invalidBlocks = 0;
+
+            for (let i = 0; i < rawBlocks.length; i++) {
+                const lines = rawBlocks[i].split('\n').map(l => l.trimEnd());
+                if (lines.length === 0) continue;
+
+                // A primeira linha do bloco SBV deve conter "tempo_inicio,tempo_fim"
+                const timeLine = lines[0].trim();
+                const commaIndex = timeLine.indexOf(',');
+
+                if (commaIndex === -1) {
+                    invalidBlocks++;
+                    continue;
+                }
+
+                const startRaw = timeLine.slice(0, commaIndex);
+                const endRaw = timeLine.slice(commaIndex + 1);
+
+                const start = parseTimestamp(startRaw);
+                const end = parseTimestamp(endRaw);
+
+                if (!start || !end) {
+                    invalidBlocks++;
+                    continue;
+                }
+
+                // O restante das linhas compõe o texto da legenda (preservando linhas internas)
+                const textLines = lines.slice(1).filter((line, idx, arr) => {
+                    // Remove linhas vazias sobrando apenas no final do bloco
+                    return !(idx === arr.length - 1 && line.trim() === '');
+                });
+
+                parsedBlocks.push({
+                    index: parsedBlocks.length + 1,
+                    start,
+                    end,
+                    textLines: textLines.length > 0 ? textLines : ['']
+                });
+            }
+
+            if (parsedBlocks.length === 0 && normalized.length > 0) {
+                return {
+                    blocks: [],
+                    error: 'Não foi possível identificar timestamps válidos no formato .SBV (ex: 0:00:01.000,0:00:04.500). Verifique o conteúdo inserido.'
+                };
+            }
+
+            if (invalidBlocks > 0) {
+                return {
+                    blocks: parsedBlocks,
+                    warning: `${invalidBlocks} bloco(s) com formatação inválida foram ignorados durante a conversão.`
+                };
+            }
+
+            return { blocks: parsedBlocks, error: null };
+        }
+
+        // ==========================================
+        // GERADORES DE SAÍDA (.SRT E .TXT)
+        // ==========================================
+
+        /**
+         * Gera o conteúdo final no formato SubRip (.srt)
+         */
+        function generateSRT(blocks) {
+            if (!blocks || blocks.length === 0) return '';
+
+            return blocks.map((block, idx) => {
+                const num = idx + 1;
+                const startStr = `${block.start.hh}:${block.start.mm}:${block.start.ss},${block.start.ms}`;
+                const endStr = `${block.end.hh}:${block.end.mm}:${block.end.ss},${block.end.ms}`;
+                const text = block.textLines.join('\n');
+
+                return `${num}\n${startStr} --> ${endStr}\n${text}`;
+            }).join('\n\n');
+        }
+
+        /**
+         * Gera o conteúdo final no formato .TXT com timestamps configuráveis
+         */
+        function generateTXT(blocks) {
+            if (!blocks || blocks.length === 0) return '';
+
+            const style = txtFormatStyle.value;
+            const mergeLines = mergeLinesCheckbox.checked;
+
+            return blocks.map(block => {
+                const text = mergeLines
+                    ? block.textLines.map(l => l.trim()).filter(Boolean).join(' ')
+                    : block.textLines.join('\n');
+
+                const startClean = `${block.start.hh}:${block.start.mm}:${block.start.ss}`;
+                const endClean = `${block.end.hh}:${block.end.mm}:${block.end.ss}`;
+
+                if (style === 'start') {
+                    return `[${startClean}] ${text}`;
+                } else if (style === 'full') {
+                    const startFull = `${startClean},${block.start.ms}`;
+                    const endFull = `${endClean},${block.end.ms}`;
+                    return `${startFull} --> ${endFull} | ${text}`;
+                } else {
+                    // Padrão: 'interval' -> [00:00:01 - 00:00:04] Texto
+                    return `[${startClean} - ${endClean}] ${text}`;
+                }
+            }).join('\n');
+        }
+
+        // ==========================================
+        // ATUALIZAÇÃO DA INTERFACE E PIPELINE
+        // ==========================================
+
+        function processConversion() {
+            const rawText = sbvInput.value;
+            charCount.textContent = `${rawText.length.toLocaleString('pt-BR')} caracteres`;
+
+            if (!rawText.trim()) {
+                state.parsedBlocks = [];
+                state.srtOutput = '';
+                state.txtOutput = '';
+                updateStats(0, 0);
+                renderActiveOutput();
+                hideAlert();
+                return;
+            }
+
+            const result = parseSBV(rawText);
+
+            if (result.error) {
+                showAlert('error', 'Formato inválido detectado', result.error);
+                state.parsedBlocks = [];
+                state.srtOutput = '';
+                state.txtOutput = '';
+                updateStats(0, 0);
+                renderActiveOutput();
+                return;
+            } else if (result.warning) {
+                showAlert('warning', 'Conversão parcial', result.warning);
+            } else {
+                hideAlert();
+            }
+
+            state.parsedBlocks = result.blocks;
+            state.srtOutput = generateSRT(result.blocks);
+            state.txtOutput = generateTXT(result.blocks);
+
+            // Calcula duração total com base no tempo final do último bloco
+            const lastBlock = result.blocks[result.blocks.length - 1];
+            const maxDurationMs = lastBlock ? lastBlock.end.totalMs : 0;
+
+            updateStats(result.blocks.length, maxDurationMs);
+            renderActiveOutput();
+        }
+
+        function updateStats(count, durationMs) {
+            const formattedDuration = formatDuration(durationMs);
+            blockCountEl.textContent = count;
+            totalDurationEl.textContent = formattedDuration;
+            mobileBlockCountEl.textContent = count;
+            mobileTotalDurationEl.textContent = formattedDuration;
+        }
+
+        function renderActiveOutput() {
+            if (state.activeTab === 'srt') {
+                outputArea.value = state.srtOutput;
+                outputDescription.textContent = 'Pré-visualização em tempo real (SubRip .SRT):';
+                outputFileNamePreview.textContent = `${state.baseFileName}.srt`;
+                downloadBtnText.textContent = 'Baixar .SRT';
+                txtOptionsPanel.classList.add('hidden');
+            } else {
+                outputArea.value = state.txtOutput;
+                outputDescription.textContent = 'Pré-visualização em tempo real (Texto com Timestamp .TXT):';
+                outputFileNamePreview.textContent = `${state.baseFileName}.txt`;
+                downloadBtnText.textContent = 'Baixar .TXT';
+                txtOptionsPanel.classList.remove('hidden');
+            }
+        }
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+
+            if (tab === 'srt') {
+                tabSrt.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm';
+                tabSrt.setAttribute('aria-selected', 'true');
+                tabTxt.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                tabTxt.setAttribute('aria-selected', 'false');
+            } else {
+                tabTxt.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-300 shadow-sm';
+                tabTxt.setAttribute('aria-selected', 'true');
+                tabSrt.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+                tabSrt.setAttribute('aria-selected', 'false');
+            }
+
+            renderActiveOutput();
+        }
+
+        // ==========================================
+        // ALERTAS E FEEDBACK VISUAL
+        // ==========================================
+
+        function showAlert(type, title, message) {
+            statusAlert.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'dark:bg-rose-950/50', 'dark:border-rose-800', 'dark:text-rose-200', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'dark:bg-amber-950/50', 'dark:border-amber-800', 'dark:text-amber-200');
+            
+            if (type === 'error') {
+                statusAlert.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800', 'dark:bg-rose-950/50', 'dark:border-rose-800', 'dark:text-rose-200');
+                alertIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />';
+            } else {
+                statusAlert.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800', 'dark:bg-amber-950/50', 'dark:border-amber-800', 'dark:text-amber-200');
+                alertIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />';
+            }
+
+            alertTitle.textContent = title;
+            alertMessage.textContent = message;
+        }
+
+        function hideAlert() {
+            statusAlert.classList.add('hidden');
+        }
+
+        // ==========================================
+        // UPLOAD DE ARQUIVO E DRAG & DROP
+        // ==========================================
+
+        function handleFileUpload(file) {
+            if (!file) return;
+
+            // Atualiza nome base para exportação
+            const nameWithoutExt = file.name.replace(/\.[^/.]+$/, '');
+            state.baseFileName = nameWithoutExt || 'legenda_convertida';
+            loadedFileName.innerHTML = `Arquivo carregado: <strong class="text-indigo-600 dark:text-indigo-400">${file.name}</strong>`;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                sbvInput.value = e.target.result;
+                processConversion();
+            };
+            reader.onerror = function() {
+                showAlert('error', 'Erro na leitura', 'Não foi possível ler o arquivo selecionado. Tente novamente.');
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.add('drag-active');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                dropZone.classList.remove('drag-active');
+            });
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files && files[0]) {
+                handleFileUpload(files[0]);
+            }
+        });
+
+        // ==========================================
+        // EXPORTAÇÃO: COPIAR E BAIXAR ARQUIVOS
+        // ==========================================
+
+        function copyOutput() {
+            const textToCopy = outputArea.value;
+            if (!textToCopy.trim()) {
+                showAlert('warning', 'Nada para copiar', 'Insira ou carregue uma legenda .SBV primeiro para gerar o resultado.');
+                return;
+            }
+
+            // Seleciona e copia usando document.execCommand (compatível com iframes e navegadores modernos)
+            outputArea.select();
+            outputArea.setSelectionRange(0, 999999);
+            try {
+                document.execCommand('copy');
+                // Feedback visual no botão
+                const originalText = copyBtnText.textContent;
+                copyBtnText.textContent = 'Copiado!';
+                copyBtn.classList.add('border-emerald-500', 'text-emerald-600', 'dark:text-emerald-400');
+                
+                setTimeout(() => {
+                    copyBtnText.textContent = originalText;
+                    copyBtn.classList.remove('border-emerald-500', 'text-emerald-600', 'dark:text-emerald-400');
+                }, 2000);
+            } catch (err) {
+                showAlert('error', 'Erro ao copiar', 'Não foi possível copiar automaticamente. Selecione o texto e use Ctrl+C.');
+            }
+            window.getSelection().removeAllRanges();
+        }
+
+        function downloadFormat(format) {
+            const content = format === 'srt' ? state.srtOutput : state.txtOutput;
+            if (!content.trim()) {
+                showAlert('warning', 'Nada para baixar', 'Insira ou carregue uma legenda .SBV válida antes de baixar.');
+                return;
+            }
+
+            // Adiciona BOM UTF-8 (\uFEFF) para garantir acentuação correta em players antigos e Windows
+            const blob = new Blob(['\uFEFF' + content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            
+            a.href = url;
+            a.download = `${state.baseFileName}.${format}`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ==========================================
+        // EVENT LISTENERS & TEMA
+        // ==========================================
+
+        sbvInput.addEventListener('input', processConversion);
+        tabSrt.addEventListener('click', () => switchTab('srt'));
+        tabTxt.addEventListener('click', () => switchTab('txt'));
+
+        txtFormatStyle.addEventListener('change', () => {
+            if (state.parsedBlocks.length > 0) {
+                state.txtOutput = generateTXT(state.parsedBlocks);
+                renderActiveOutput();
+            }
+        });
+
+        mergeLinesCheckbox.addEventListener('change', () => {
+            if (state.parsedBlocks.length > 0) {
+                state.txtOutput = generateTXT(state.parsedBlocks);
+                renderActiveOutput();
+            }
+        });
+
+        copyBtn.addEventListener('click', copyOutput);
+        downloadBtn.addEventListener('click', () => downloadFormat(state.activeTab));
+
+        document.getElementById('loadExampleBtn').addEventListener('click', () => {
+            sbvInput.value = SAMPLE_SBV;
+            state.baseFileName = 'exemplo_legenda_youtube';
+            loadedFileName.textContent = 'Exemplo carregado na área de edição';
+            fileInput.value = '';
+            processConversion();
+        });
+
+        document.getElementById('clearInputBtn').addEventListener('click', () => {
+            sbvInput.value = '';
+            fileInput.value = '';
+            state.baseFileName = 'legenda_convertida';
+            loadedFileName.textContent = 'Nenhum arquivo selecionado';
+            processConversion();
+            sbvInput.focus();
+        });
+
+        // Alternância de tema Claro / Escuro
+        const themeToggle = document.getElementById('themeToggle');
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+    </script>
+</body>
+</html>
